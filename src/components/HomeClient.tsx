@@ -47,7 +47,6 @@ export default function HomeClient({
   initialCampaigns = [],
   initialSettings,
 }: HomeClientProps) {
-  const [topVendors, setTopVendors] = useState<any[]>(initialVendors)
   const [allScooters, setAllScooters] = useState<any[]>(initialScooters)
 
   const [activeBrand, setActiveBrand] = useState("")
@@ -56,7 +55,6 @@ export default function HomeClient({
   const [savedScooters, setSavedScooters] = useState<number[]>([])
 
   const [isFilterOpen, setIsFilterOpen] = useState(false)
-  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false)
 
   useEffect(() => {
     setSavedScooters(readStoredSavedScooters())
@@ -78,9 +76,8 @@ export default function HomeClient({
     // If server passed empty data for any reason, fetch client-side
     if (initialVendors.length === 0 || initialScooters.length === 0) {
       fetchCatalogData().then((data) => {
-        if (data?.vendors?.length) setTopVendors(data.vendors)
         if (data?.scooters?.length) setAllScooters(data.scooters)
-      }).catch(() => {})
+      }).catch(() => { })
     }
 
     const scheduleIdleTask = (cb: () => void) => {
@@ -95,9 +92,8 @@ export default function HomeClient({
     scheduleIdleTask(() => {
       unsubscribeSettings = subscribeToPlatformSettings(() => {
         fetchCatalogData({ forceRefresh: true }).then((data) => {
-          if (data?.vendors?.length) setTopVendors(data.vendors)
           if (data?.scooters?.length) setAllScooters(data.scooters)
-        }).catch(() => {})
+        }).catch(() => { })
       })
 
       try {
@@ -105,13 +101,13 @@ export default function HomeClient({
         supabaseChannel = supabaseClient
           .channel('public:catalog_live_updates')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'vendors' }, () => {
-            fetchCatalogData({ forceRefresh: true }).then((d) => d?.vendors && setTopVendors(d.vendors)).catch(() => {})
+            fetchCatalogData({ forceRefresh: true }).then((d) => d?.scooters && setAllScooters(d.scooters)).catch(() => { })
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'scooters' }, () => {
-            fetchCatalogData({ forceRefresh: true }).then((d) => d?.scooters && setAllScooters(d.scooters)).catch(() => {})
+            fetchCatalogData({ forceRefresh: true }).then((d) => d?.scooters && setAllScooters(d.scooters)).catch(() => { })
           })
           .subscribe()
-      } catch (e) {}
+      } catch (e) { }
     })
 
     return () => {
@@ -121,14 +117,6 @@ export default function HomeClient({
       }
     }
   }, [initialVendors.length, initialScooters.length])
-
-  const openLocationPicker = useCallback(() => {
-    setIsLocationModalOpen(true)
-  }, [])
-
-  const closeLocationPicker = useCallback(() => {
-    setIsLocationModalOpen(false)
-  }, [])
 
   const toggleSaveScooter = useCallback((e: React.MouseEvent, id: number) => {
     e.preventDefault()
@@ -184,14 +172,10 @@ export default function HomeClient({
   return (
     <div className="flex flex-col min-h-screen pb-24 md:pb-28 text-[var(--ink)]">
       <MarketplaceNavbar
-        vendors={topVendors}
         allScooters={allScooters}
         savedScooters={savedScooters}
         durationFilter={durationFilter}
         onToggleSave={toggleSaveScooter}
-        isLocationModalOpen={isLocationModalOpen}
-        onOpenLocationModal={openLocationPicker}
-        onCloseLocationModal={closeLocationPicker}
       />
 
       <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-10">
@@ -358,7 +342,7 @@ export default function HomeClient({
             </div>
           </div>
           <div className="relative z-10 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-[var(--ink-2)]">
-            <button type="button" onClick={openLocationPicker} className="hover:text-[var(--accent-text)] transition-colors cursor-pointer">Vendor Map</button>
+            <Link href="/scooters" className="hover:text-[var(--accent-text)] transition-colors">All Scooters</Link>
             <Link href="/about" className="hover:text-[var(--accent-text)] transition-colors">About</Link>
             <Link href="/how-it-works" className="hover:text-[var(--accent-text)] transition-colors">How it Works</Link>
             <Link href="/faq" className="hover:text-[var(--accent-text)] transition-colors">FAQ</Link>

@@ -221,10 +221,7 @@ export default function VendorDetailClient({
   const handleBack = (e: React.MouseEvent) => {
     e.preventDefault()
     if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search)
-      if (params.get("fromMap") === "true") {
-        router.push("/?showMap=true")
-      } else if (window.history.length <= 2) {
+      if (window.history.length <= 2) {
         router.push("/")
       } else {
         router.back()

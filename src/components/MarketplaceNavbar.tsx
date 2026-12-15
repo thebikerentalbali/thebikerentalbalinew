@@ -1,9 +1,9 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
+import { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { ChevronDown, Menu, X, Heart, ShoppingCart } from "lucide-react"
+import { Menu, X, Heart, ShoppingCart } from "lucide-react"
 import ThemeToggle from "@/components/ThemeToggle"
 import { fetchCatalogData } from "@/lib/api/catalogService"
 import {
@@ -19,10 +19,6 @@ const HomeSavedModal = dynamic(() => import("@/components/HomeSavedModal"), {
   loading: () => null,
 })
 const HomeBookingsModal = dynamic(() => import("@/components/HomeBookingsModal"), {
-  ssr: false,
-  loading: () => null,
-})
-const HomeMapModal = dynamic(() => import("@/components/HomeMapModal"), {
   ssr: false,
   loading: () => null,
 })
@@ -49,46 +45,30 @@ export function writeStoredSavedScooters(ids: number[]) {
 }
 
 interface MarketplaceNavbarProps {
-  vendors?: any[]
   allScooters?: any[]
   savedScooters?: number[]
   durationFilter?: string
   onToggleSave?: (e: React.MouseEvent, id: number) => void
-  isLocationModalOpen?: boolean
-  onOpenLocationModal?: () => void
-  onCloseLocationModal?: () => void
   compactSpacing?: boolean
 }
 
 export default function MarketplaceNavbar({
-  vendors: externalVendors,
   allScooters: externalScooters,
   savedScooters: externalSavedScooters,
   durationFilter = "Daily",
   onToggleSave: externalToggleSave,
-  isLocationModalOpen: controlledMapOpen,
-  onOpenLocationModal,
-  onCloseLocationModal,
   compactSpacing = false,
 }: MarketplaceNavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isNavOpen, setIsNavOpen] = useState(false)
   const [isSavedModalOpen, setIsSavedModalOpen] = useState(false)
   const [isBookingsModalOpen, setIsBookingsModalOpen] = useState(false)
-  const [internalMapOpen, setInternalMapOpen] = useState(false)
 
   const [savedBookings, setSavedBookings] = useState<SavedBooking[]>([])
   const [internalSavedIds, setInternalSavedIds] = useState<number[]>([])
-  const [lazyVendors, setLazyVendors] = useState<any[]>([])
   const [lazyScooters, setLazyScooters] = useState<any[]>([])
 
-  const [selectedMapVendorId, setSelectedMapVendorId] = useState<number | null>(null)
-  const [mapSearchQuery, setMapSearchQuery] = useState("")
-  const [isMapCardVisible, setIsMapCardVisible] = useState(false)
-
-  const isMapOpen = controlledMapOpen !== undefined ? controlledMapOpen : internalMapOpen
   const savedIds = externalSavedScooters !== undefined ? externalSavedScooters : internalSavedIds
-  const activeVendors = externalVendors !== undefined ? externalVendors : lazyVendors
   const activeScooters = externalScooters !== undefined ? externalScooters : lazyScooters
 
   useEffect(() => {
@@ -116,35 +96,17 @@ export default function MarketplaceNavbar({
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
 
-  // Lazily fetch catalog only when a modal needing it is opened standalone
+  // Lazily fetch scooters only when Saved Scooters modal is opened standalone
   useEffect(() => {
-    if (!isMapOpen && !isSavedModalOpen) return
-    if (externalVendors !== undefined && externalScooters !== undefined) return
-    if (lazyVendors.length > 0 && lazyScooters.length > 0) return
+    if (!isSavedModalOpen) return
+    if (externalScooters !== undefined || lazyScooters.length > 0) return
 
     fetchCatalogData()
       .then((data) => {
-        if (data?.vendors?.length) setLazyVendors(data.vendors)
         if (data?.scooters?.length) setLazyScooters(data.scooters)
       })
       .catch(() => {})
-  }, [isMapOpen, isSavedModalOpen, externalVendors, externalScooters, lazyVendors.length, lazyScooters.length])
-
-  const openMap = useCallback(() => {
-    if (onOpenLocationModal) {
-      onOpenLocationModal()
-    } else {
-      setInternalMapOpen(true)
-    }
-  }, [onOpenLocationModal])
-
-  const closeMap = useCallback(() => {
-    if (onCloseLocationModal) {
-      onCloseLocationModal()
-    } else {
-      setInternalMapOpen(false)
-    }
-  }, [onCloseLocationModal])
+  }, [isSavedModalOpen, externalScooters, lazyScooters.length])
 
   const handleToggleSave = useCallback(
     (e: React.MouseEvent, id: number) => {
@@ -163,38 +125,18 @@ export default function MarketplaceNavbar({
     [externalToggleSave]
   )
 
-  const filteredMapVendors = useMemo(() => {
-    if (!mapSearchQuery.trim()) return activeVendors
-    const q = mapSearchQuery.toLowerCase()
-    return activeVendors.filter(
-      (v) =>
-        v.name?.toLowerCase().includes(q) ||
-        v.location?.toLowerCase().includes(q) ||
-        v.address?.toLowerCase().includes(q)
-    )
-  }, [activeVendors, mapSearchQuery])
-
   const renderControlsRow = (isFloating: boolean) => (
     <>
-      <button
-        onClick={openMap}
-        type="button"
+      <Link
+        href="/"
+        prefetch={true}
         tabIndex={isFloating && !isScrolled ? -1 : 0}
-        aria-label="Open Vendor Location Map"
-        className={`flex flex-col text-left py-1 rounded-full transition-colors active-press cursor-pointer min-w-0 ${
-          isFloating ? "hover:bg-[var(--card-2)] px-2.5" : "pr-2"
+        className={`font-bold text-xs sm:text-sm tracking-wide uppercase text-[var(--ink)] truncate py-1 rounded-full transition-opacity hover:opacity-80 ${
+          isFloating ? "px-2.5" : "pr-2"
         }`}
       >
-        <span className="text-[10px] font-bold text-[var(--muted-ink)] uppercase tracking-wider leading-tight">
-          Nearby
-        </span>
-        <div className="flex items-center gap-1">
-          <span className="text-[13px] sm:text-sm font-bold text-[var(--ink)] leading-tight truncate">
-            Vendor Locations
-          </span>
-          <ChevronDown className="w-3.5 h-3.5 text-[var(--muted-ink)] shrink-0" aria-hidden="true" />
-        </div>
-      </button>
+        THE BIKE RENTAL BALI
+      </Link>
 
       <div className="flex items-center gap-2 shrink-0">
         <ThemeToggle className="w-9 h-9" />
@@ -263,6 +205,7 @@ export default function MarketplaceNavbar({
             <div className="cirrel-modal rounded-[26px] p-5 sm:p-6 flex flex-col gap-2 animate-in slide-in-from-top-4 fade-in text-[var(--ink)]">
               <div className="relative z-10 flex flex-col gap-1">
                 <Link href="/" onClick={() => setIsNavOpen(false)} prefetch={true} className="text-[15px] font-semibold text-[var(--ink)] px-3 py-2.5 rounded-2xl hover:bg-[var(--card-2)] transition-colors">Home</Link>
+                <Link href="/scooters" onClick={() => setIsNavOpen(false)} prefetch={true} className="text-[15px] font-semibold text-[var(--ink)] px-3 py-2.5 rounded-2xl hover:bg-[var(--card-2)] transition-colors">All Scooters</Link>
                 <Link href="/about" onClick={() => setIsNavOpen(false)} prefetch={true} className="text-[15px] font-semibold text-[var(--ink)] px-3 py-2.5 rounded-2xl hover:bg-[var(--card-2)] transition-colors">About Us</Link>
                 <Link href="/how-it-works" onClick={() => setIsNavOpen(false)} prefetch={true} className="text-[15px] font-semibold text-[var(--ink)] px-3 py-2.5 rounded-2xl hover:bg-[var(--card-2)] transition-colors">How it Works</Link>
                 <Link href="/faq" onClick={() => setIsNavOpen(false)} prefetch={true} className="text-[15px] font-semibold text-[var(--ink)] px-3 py-2.5 rounded-2xl hover:bg-[var(--card-2)] transition-colors">FAQ</Link>
@@ -313,20 +256,6 @@ export default function MarketplaceNavbar({
           bookings={savedBookings}
           onRemoveBooking={(id) => setSavedBookings(removeSavedBooking(id))}
           onClearBookings={() => setSavedBookings(clearSavedBookings())}
-        />
-      )}
-
-      {isMapOpen && (
-        <HomeMapModal
-          isOpen={isMapOpen}
-          onClose={closeMap}
-          vendors={filteredMapVendors}
-          selectedVendorId={selectedMapVendorId}
-          onSelectVendor={(id) => setSelectedMapVendorId(typeof id === "number" ? id : Number(id) || null)}
-          searchQuery={mapSearchQuery}
-          onSearchChange={setMapSearchQuery}
-          isCardVisible={isMapCardVisible}
-          setIsCardVisible={setIsMapCardVisible}
         />
       )}
     </>

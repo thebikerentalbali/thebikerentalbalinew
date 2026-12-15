@@ -183,7 +183,6 @@ export default function AllScootersClient({
   return (
     <div className="min-h-screen flex flex-col pb-24 text-[var(--ink)]">
       <MarketplaceNavbar
-        vendors={vendors}
         allScooters={scooters}
         savedScooters={savedScooters}
         durationFilter={durationFilter}
